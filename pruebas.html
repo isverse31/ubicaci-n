@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificación de Acceso</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .header h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .header p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .url-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .url-label {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        .url-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 36px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        #mainMap {
+            height: 500px;
+            border-radius: 10px;
+        }
+        
+        .click-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .click-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .click-number {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 16px;
+        }
+        
+        .click-time {
+            color: #999;
+            font-size: 13px;
+        }
+        
+        .click-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        
+        .detail-label {
+            color: #666;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .detail-value {
+            color: #333;
+            font-family: monospace;
+            font-size: 13px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        /* Página de captura */
+        .capture-page {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .capture-card {
+            background: white;
+            border-radius: 20px;
+            padding: 50px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .shield-icon {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 30px;
+            color: #667eea;
+        }
+        
+        .capture-card h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+        
+        .capture-card p {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 30px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .success-check {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 20px;
+            color: #10b981;
+        }
+        
+        .info-grid {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: left;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        
+        .device-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 15px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Panel de Administración -->
+        <div id="adminPanel">
+            <div class="header">
+                <h1>🔒 Panel de Control - Sistema de Rastreo</h1>
+                <p>Monitorea en tiempo real quién accede a tu enlace de verificación</p>
+                
+                <div class="url-box">
+                    <label class="url-label">🔗 Tu Enlace de Verificación:</label>
+                    <input type="text" id="trackingUrl" class="url-input" readonly>
+                    <div class="btn-group">
+                        <button class="btn" onclick="copyUrl()">📋 Copiar Enlace</button>
+                        <button class="btn btn-secondary" onclick="copyShortUrl()">✂️ Copiar Corto</button>
+                        <button class="btn btn-danger" onclick="clearData()">🗑️ Limpiar Datos</button>
+                    </div>
+                </div>
+                
+                <div style="background: #fff3cd; padding: 15px; border-radius: 8px; border-left: 4px solid #ffc107; margin-top: 15px;">
+                    <strong>💡 Tip:</strong> El enlace captura automáticamente: IP, ubicación aproximada (ciudad/país), dispositivo, navegador y hora. Si el usuario acepta permisos, también captura GPS exacto.
+                </div>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalClicks">0</div>
+                    <div class="stat-label">Total de Accesos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="todayClicks">0</div>
+                    <div class="stat-label">Accesos Hoy</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="gpsClicks">0</div>
+                    <div class="stat-label">Con GPS Exacto</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>🗺️ Mapa de Ubicaciones</h3>
+                <div id="mainMap"></div>
+            </div>
+            
+            <div class="card">
+                <h3>
+                    📊 Registro de Accesos
+                    <span class="badge" id="clickCount">0</span>
+                </h3>
+                <div id="clicksList"></div>
+            </div>
+        </div>
+        
+        <!-- Página de Captura -->
+        <div id="capturePage" class="capture-page" style="display: none;">
+            <div class="capture-card">
+                <div id="captureContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const isCapture = urlParams.has('v');
+        
+        let clicks = [];
+        let map = null;
+        let markers = [];
+        
+        async function init() {
+            try {
+                const result = await window.storage.get('access-logs', true);
+                if (result && result.value) {
+                    clicks = JSON.parse(result.value);
+                }
+            } catch (error) {
+                clicks = [];
+            }
+            
+            if (isCapture) {
+                showCapturePage();
+            } else {
+                showAdminPanel();
+            }
+        }
+        
+        function showAdminPanel() {
+            document.getElementById('adminPanel').style.display = 'block';
+            document.getElementById('capturePage').style.display = 'none';
+            
+            const baseUrl = window.location.origin + window.location.pathname;
+            document.getElementById('trackingUrl').value = baseUrl + '?v=1';
+            
+            if (map === null) {
+                map = L.map('mainMap').setView([20, 0], 2);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(map);
+            }
+            
+            updateDashboard();
+        }
+        
+        function updateDashboard() {
+            document.getElementById('totalClicks').textContent = clicks.length;
+            
+            const today = new Date().toDateString();
+            const todayClicks = clicks.filter(c => new Date(c.timestamp).toDateString() === today);
+            document.getElementById('todayClicks').textContent = todayClicks.length;
+            
+            const gpsClicks = clicks.filter(c => c.hasGPS);
+            document.getElementById('gpsClicks').textContent = gpsClicks.length;
+            
+            document.getElementById('clickCount').textContent = clicks.length;
+            
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+            
+            clicks.forEach((click, index) => {
+                if (click.lat && click.lon) {
+                    const marker = L.marker([click.lat, click.lon]).addTo(map);
+                    marker.bindPopup(`
+                        <b>Acceso #${index + 1}</b><br>
+                        ${click.hasGPS ? '📍 GPS Exacto' : '📍 Aprox. por IP'}<br>
+                        📅 ${new Date(click.timestamp).toLocaleString('es-MX')}<br>
+                        🌍 ${click.city || 'N/A'}, ${click.country || 'N/A'}<br>
+                        📱 ${click.device}<br>
+                        🌐 ${click.browser}
+                    `);
+                    markers.push(marker);
+                }
+            });
+            
+            if (markers.length > 0) {
+                const group = L.featureGroup(markers);
+                map.fitBounds(group.getBounds().pad(0.1));
+            }
+            
+            const clicksList = document.getElementById('clicksList');
+            
+            if (clicks.length === 0) {
+                clicksList.innerHTML = `
+                    <div class="empty-state">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <h3>Sin accesos registrados</h3>
+                        <p>Comparte tu enlace y espera a que alguien lo abra</p>
+                    </div>
+                `;
+            } else {
+                clicksList.innerHTML = clicks.map((click, index) => `
+                    <div class="click-item">
+                        <div class="click-header">
+                            <span class="click-number">Acceso #${clicks.length - index} ${click.hasGPS ? '📍' : '🌐'}</span>
+                            <span class="click-time">${new Date(click.timestamp).toLocaleString('es-MX')}</span>
+                        </div>
+                        <div class="click-details">
+                            <div class="detail-item">
+                                <span class="detail-label">IP Address</span>
+                                <span class="detail-value">${click.ip || 'N/A'}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Ubicación</span>
+                                <span class="detail-value">${click.city || 'N/A'}, ${click.country || 'N/A'}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Coordenadas</span>
+                                <span class="detail-value">${click.lat ? click.lat.toFixed(6) + ', ' + click.lon.toFixed(6) : 'N/A'}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Dispositivo</span>
+                                <span class="detail-value">${click.device}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Navegador</span>
+                                <span class="detail-value">${click.browser}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Sistema</span>
+                                <span class="detail-value">${click.os}</span>
+                            </div>
+                            ${click.hasGPS ? `
+                            <div class="detail-item">
+                                <span class="detail-label">Precisión GPS</span>
+                                <span class="detail-value">±${click.accuracy.toFixed(0)}m</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).reverse().join('');
+            }
+        }
+        
+        async function showCapturePage() {
+            document.getElementById('adminPanel').style.display = 'none';
+            document.getElementById('capturePage').style.display = 'flex';
+            
+            const content = document.getElementById('captureContent');
+            content.innerHTML = `
+                <svg class="shield-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                </svg>
+                <h2>Verificación de Acceso</h2>
+                <p>Estamos verificando tu identidad y ubicación para garantizar la seguridad...</p>
+                <div class="spinner"></div>
+            `;
+            
+            // Capturar información del dispositivo
+            const userAgent = navigator.userAgent;
+            const deviceInfo = getDeviceInfo(userAgent);
+            
+            // Intentar obtener IP y ubicación por IP
+            try {
+                const ipResponse = await fetch('https://api.ipify.org?format=json');
+                const ipData = await ipResponse.json();
+                const ip = ipData.ip;
+                
+                // Obtener ubicación por IP
+                const geoResponse = await fetch(`https://ipapi.co/${ip}/json/`);
+                const geoData = await geoResponse.json();
+                
+                const clickData = {
+                    ip: ip,
+                    city: geoData.city,
+                    country: geoData.country_name,
+                    lat: geoData.latitude,
+                    lon: geoData.longitude,
+                    device: deviceInfo.device,
+                    browser: deviceInfo.browser,
+                    os: deviceInfo.os,
+                    timestamp: new Date().toISOString(),
+                    hasGPS: false,
+                    accuracy: null
+                };
+                
+                // Intentar obtener GPS preciso
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        async (position) => {
+                            clickData.lat = position.coords.latitude;
+                            clickData.lon = position.coords.longitude;
+                            clickData.accuracy = position.coords.accuracy;
+                            clickData.hasGPS = true;
+                            
+                            await saveClick(clickData);
+                            showSuccess(clickData, true);
+                        },
+                        async (error) => {
+                            await saveClick(clickData);
+                            showSuccess(clickData, false);
+                        },
+                        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                    );
+                } else {
+                    await saveClick(clickData);
+                    showSuccess(clickData, false);
+                }
+                
+            } catch (error) {
+                content.innerHTML = `
+                    <h2>❌ Error de Verificación</h2>
+                    <p>No se pudo completar la verificación. Por favor, verifica tu conexión a internet.</p>
+                `;
+            }
+        }
+        
+        async function saveClick(clickData) {
+            clicks.push(clickData);
+            try {
+                await window.storage.set('access-logs', JSON.stringify(clicks), true);
+            } catch (error) {
+                console.error('Error al guardar:', error);
+            }
+        }
+        
+        function showSuccess(data, hasGPS) {
+            const content = document.getElementById('captureContent');
+            content.innerHTML = `
+                <svg class="success-check" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <h2 style="color: #10b981;">✓ Verificación Completada</h2>
+                <p>Tu acceso ha sido verificado y registrado exitosamente.</p>
+                
+                <div class="info-grid">
+                    <div class="info-row">
+                        <span style="color: #666; font-weight: 600;">Ubicación:</span>
+                        <span>${data.city}, ${data.country}</span>
+                    </div>
+                    <div class="info-row">
+                        <span style="color: #666; font-weight: 600;">Tipo:</span>
+                        <span>${hasGPS ? '📍 GPS Preciso' : '🌐 Por IP'}</span>
+                    </div>
+                    <div class="info-row">
+                        <span style="color: #666; font-weight: 600;">Dispositivo:</span>
+                        <span>${data.device}</span>
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="window.close()" style="margin-top: 25px; width: 100%;">Cerrar Ventana</button>
+            `;
+        }
+        
+        function getDeviceInfo(userAgent) {
+            let device = 'Desconocido';
+            let browser = 'Desconocido';
+            let os = 'Desconocido';
+            
+            if (/mobile/i.test(userAgent)) device = 'Móvil';
+            else if (/tablet/i.test(userAgent)) device = 'Tablet';
+            else device = 'Escritorio';
+            
+            if (userAgent.includes('Firefox')) browser = 'Firefox';
+            else if (userAgent.includes('Chrome')) browser = 'Chrome';
+            else if (userAgent.includes('Safari')) browser = 'Safari';
+            else if (userAgent.includes('Edge')) browser = 'Edge';
+            
+            if (userAgent.includes('Windows')) os = 'Windows';
+            else if (userAgent.includes('Mac')) os = 'macOS';
+            else if (userAgent.includes('Linux')) os = 'Linux';
+            else if (userAgent.includes('Android')) os = 'Android';
+            else if (userAgent.includes('iOS')) os = 'iOS';
+            
+            return { device, browser, os };
+        }
+        
+        function copyUrl() {
+            const input = document.getElementById('trackingUrl');
+            input.select();
+            document.execCommand('copy');
+            showCopyFeedback(event.target, '✓ Copiado');
+        }
+        
+        function copyShortUrl() {
+            const baseUrl = window.location.origin + window.location.pathname;
+            const shortUrl = baseUrl + '?v=1';
+            
+            const temp = document.createElement('input');
+            document.body.appendChild(temp);
+            temp.value = shortUrl;
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            
+            showCopyFeedback(event.target, '✓ Copiado');
+        }
+        
+        function showCopyFeedback(btn, text) {
+            const original = btn.textContent;
+            const originalBg = btn.style.background;
+            btn.textContent = text;
+            btn.style.background = '#10b981';
+            
+            setTimeout(() => {
+                btn.textContent = original;
+                btn.style.background = originalBg;
+            }, 2000);
+        }
+        
+        async function clearData() {
+            if (confirm('¿Estás seguro de que quieres borrar todos los registros?')) {
+                clicks = [];
+                await window.storage.set('access-logs', JSON.stringify(clicks), true);
+                updateDashboard();
+            }
+        }
+        
+        init();
+        
+        if (!isCapture) {
+            setInterval(async () => {
+                try {
+                    const result = await window.storage.get('access-logs', true);
+                    if (result && result.value) {
+                        const newClicks = JSON.parse(result.value);
+                        if (newClicks.length !== clicks.length) {
+                            clicks = newClicks;
+                            updateDashboard();
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
